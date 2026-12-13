@@ -1,0 +1,75 @@
+name: Cloud Unzip & Build APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unzip-and-build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Unzip archive and push source code
+        run: |
+          ZIP_FILE=$(ls *.zip 2>/dev/null | head -n 1 || true)
+          if [ -n "$ZIP_FILE" ]; then
+            echo "检测到压缩包: $ZIP_FILE，开始云端解压..."
+            mkdir -p /tmp/extracted
+            unzip -o "$ZIP_FILE" -d /tmp/extracted
+
+            # 若压缩包内只有一层外层目录（如 LuminaCut-Android/），自动剥离外层目录
+            TOP_DIRS=$(find /tmp/extracted -mindepth 1 -maxdepth 1 -type d | wc -l)
+            TOP_FILES=$(find /tmp/extracted -mindepth 1 -maxdepth 1 -type f | wc -l)
+            if [ "$TOP_DIRS" -eq 1 ] && [ "$TOP_FILES" -eq 0 ]; then
+              SRC_DIR=$(find /tmp/extracted -mindepth 1 -maxdepth 1 -type d)
+            else
+              SRC_DIR="/tmp/extracted"
+            fi
+
+            # 同步源码至仓库根目录（排除 .github/workflows 避免权限拦截）
+            rsync -av --exclude='.github/workflows' "$SRC_DIR/" ./
+
+            # 删除原压缩包并回写提交到仓库
+            rm -f "$ZIP_FILE"
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git add -A
+            if ! git diff --cached --quiet; then
+              git commit -m "chore: 云端自动解压 $ZIP_FILE [skip ci]"
+              git push
+            fi
+          else
+            echo "仓库根目录未检测到 .zip 文件，直接进入编译阶段。"
+          fi
+
+      - name: Set up JDK 17
+        if: hashFiles('build.gradle.kts') != ''
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Gradle 8.7
+        if: hashFiles('build.gradle.kts') != ''
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Build Debug APK
+        if: hashFiles('build.gradle.kts') != ''
+        run: gradle assembleDebug --stacktrace
+
+      - name: Upload APK Artifact
+        if: hashFiles('build.gradle.kts') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: LuminaCut-Android-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30
