@@ -1,0 +1,2113 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>LuminaCut Studio</title>
+<style>
+  :root {
+    --bg-oled: #000000;
+    --bg-surface: #0C0C0E;
+    --bg-elevated: #16161A;
+    --glass-bg: rgba(28, 28, 34, 0.72);
+    --glass-bg-strong: rgba(22, 22, 28, 0.86);
+    --glass-border: rgba(255, 255, 255, 0.13);
+    --glass-highlight: rgba(255, 255, 255, 0.16);
+    --text-primary: #F5F5F7;
+    --text-secondary: rgba(235, 235, 245, 0.62);
+    --text-tertiary: rgba(235, 235, 245, 0.36);
+    --apple-blue: #0A84FF;
+    --apple-blue-hover: #409CFF;
+    --apple-amber: #FF9F0A;
+    --apple-red: #FF453A;
+    --apple-green: #30D158;
+    --apple-purple: #BF5AF2;
+    --apple-cyan: #64D2FF;
+    --spring: cubic-bezier(0.22, 1, 0.36, 1);
+    --radius-pill: 999px;
+    --radius-card: 18px;
+    --radius-sm: 12px;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg-oled);
+    color: var(--text-primary);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .app-shell {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100dvh;
+    background: radial-gradient(circle at 50% 0%, rgba(10, 132, 255, 0.08), transparent 45%), #000;
+    position: relative;
+  }
+
+  /* Liquid Glass Material */
+  .glass {
+    background: var(--glass-bg);
+    backdrop-filter: blur(28px) saturate(180%);
+    -webkit-backdrop-filter: blur(28px) saturate(180%);
+    border: 0.5px solid var(--glass-border);
+    box-shadow: inset 0 0.5px 0 var(--glass-highlight), 0 10px 30px rgba(0, 0, 0, 0.45);
+  }
+
+  /* Top Floating Apple HIG Navigation Bar */
+  .top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px 6px;
+    gap: 8px;
+    z-index: 30;
+    flex-shrink: 0;
+  }
+
+  .brand-pill {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px 6px 8px;
+    border-radius: var(--radius-pill);
+  }
+
+  .brand-dot {
+    width: 22px;
+    height: 22px;
+    border-radius: 7px;
+    background: linear-gradient(135deg, #0A84FF, #5E5CE6 55%, #BF5AF2);
+    display: grid;
+    place-items: center;
+    box-shadow: 0 2px 10px rgba(10, 132, 255, 0.45);
+  }
+
+  .brand-title {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .icon-pill {
+    height: 32px;
+    min-width: 32px;
+    padding: 0 10px;
+    border-radius: var(--radius-pill);
+    border: 0.5px solid var(--glass-border);
+    background: rgba(255, 255, 255, 0.07);
+    color: var(--text-primary);
+    font-size: 12px;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    cursor: pointer;
+    transition: transform 0.18s var(--spring), background 0.18s ease;
+  }
+
+  .icon-pill:active {
+    transform: scale(0.94);
+    background: rgba(255, 255, 255, 0.14);
+  }
+
+  .export-pill {
+    height: 32px;
+    padding: 0 14px;
+    border-radius: var(--radius-pill);
+    border: none;
+    background: linear-gradient(180deg, #1E90FF 0%, #0A84FF 100%);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.35), 0 4px 16px rgba(10, 132, 255, 0.45);
+    cursor: pointer;
+    transition: transform 0.18s var(--spring);
+  }
+
+  .export-pill:active {
+    transform: scale(0.95);
+  }
+
+  /* Preview Viewport Stage */
+  .stage-wrap {
+    flex: 1;
+    min-height: 180px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 6px 14px 8px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .canvas-frame {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    max-width: 100%;
+    max-height: calc(100% - 44px);
+    border-radius: 16px;
+    overflow: hidden;
+    background: #08080A;
+    border: 0.5px solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.75);
+  }
+
+  canvas#previewCanvas {
+    display: block;
+    max-width: 100%;
+    max-height: 100%;
+    touch-action: none;
+  }
+
+  /* Floating Transport HUD */
+  .transport-hud {
+    margin-top: 8px;
+    height: 36px;
+    padding: 0 12px;
+    border-radius: var(--radius-pill);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+  }
+
+  .timecode {
+    font-size: 12px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.02em;
+    color: var(--text-primary);
+  }
+
+  .timecode span {
+    color: var(--text-tertiary);
+    font-weight: 500;
+  }
+
+  .play-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: none;
+    background: #FFFFFF;
+    color: #000000;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    transition: transform 0.16s var(--spring);
+  }
+
+  .play-btn:active { transform: scale(0.9); }
+
+  .hud-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-secondary);
+    font-size: 13px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    padding: 4px 6px;
+    border-radius: 8px;
+  }
+
+  .hud-btn.active {
+    color: var(--apple-amber);
+    background: rgba(255, 159, 10, 0.16);
+  }
+
+  /* Multi-Track Timeline Section */
+  .timeline-section {
+    height: 224px;
+    flex-shrink: 0;
+    background: #0A0A0D;
+    border-top: 0.5px solid rgba(255, 255, 255, 0.1);
+    display: flex;
+    flex-direction: column;
+    position: relative;
+  }
+
+  .timeline-toolbar {
+    height: 34px;
+    padding: 0 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 0.5px solid rgba(255, 255, 255, 0.07);
+    font-size: 11px;
+    color: var(--text-secondary);
+  }
+
+  .tl-mini-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .tl-chip {
+    padding: 4px 9px;
+    border-radius: var(--radius-pill);
+    border: 0.5px solid rgba(255,255,255,0.1);
+    background: rgba(255,255,255,0.06);
+    color: var(--text-primary);
+    font-size: 11px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  .tl-chip:active { background: rgba(255,255,255,0.16); }
+
+  .timeline-scroll {
+    flex: 1;
+    overflow-x: auto;
+    overflow-y: auto;
+    position: relative;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .timeline-canvas-inner {
+    position: relative;
+    min-width: 100%;
+    padding-bottom: 12px;
+  }
+
+  .ruler {
+    height: 22px;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: rgba(12, 12, 15, 0.92);
+    border-bottom: 0.5px solid rgba(255, 255, 255, 0.08);
+    display: flex;
+    align-items: flex-end;
+    cursor: pointer;
+  }
+
+  .ruler-tick {
+    position: absolute;
+    bottom: 0;
+    border-left: 1px solid rgba(255, 255, 255, 0.22);
+    height: 6px;
+    font-size: 9px;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-tertiary);
+    padding-left: 3px;
+    line-height: 1;
+    pointer-events: none;
+  }
+
+  .ruler-tick.major {
+    height: 11px;
+    border-left-color: rgba(255, 255, 255, 0.45);
+  }
+
+  .track-row {
+    height: 32px;
+    position: relative;
+    border-bottom: 0.5px solid rgba(255, 255, 255, 0.04);
+    display: flex;
+    align-items: center;
+  }
+
+  .track-badge {
+    position: sticky;
+    left: 6px;
+    z-index: 12;
+    width: 34px;
+    height: 20px;
+    border-radius: 6px;
+    background: rgba(20, 20, 24, 0.85);
+    backdrop-filter: blur(8px);
+    border: 0.5px solid rgba(255, 255, 255, 0.12);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    color: var(--text-secondary);
+    display: grid;
+    place-items: center;
+    pointer-events: none;
+  }
+
+  .clip-block {
+    position: absolute;
+    top: 3px;
+    height: 26px;
+    border-radius: 8px;
+    padding: 0 8px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #fff;
+    overflow: hidden;
+    white-space: nowrap;
+    cursor: grab;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.28);
+    transition: box-shadow 0.14s ease;
+    touch-action: none;
+  }
+
+  .clip-block.selected {
+    outline: 2px solid #FFFFFF;
+    outline-offset: -1px;
+    z-index: 8;
+    box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.35), inset 0 1px 0 rgba(255,255,255,0.4);
+  }
+
+  .clip-video { background: linear-gradient(135deg, rgba(10, 132, 255, 0.88), rgba(0, 96, 223, 0.88)); }
+  .clip-pip   { background: linear-gradient(135deg, rgba(50, 173, 230, 0.88), rgba(10, 132, 255, 0.82)); }
+  .clip-text  { background: linear-gradient(135deg, rgba(255, 159, 10, 0.9), rgba(255, 107, 0, 0.85)); }
+  .clip-fx    { background: linear-gradient(135deg, rgba(191, 90, 242, 0.9), rgba(137, 68, 171, 0.85)); }
+  .clip-audio { background: linear-gradient(135deg, rgba(48, 209, 88, 0.86), rgba(20, 156, 62, 0.86)); }
+
+  .trim-handle {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 10px;
+    cursor: ew-resize;
+    display: grid;
+    place-items: center;
+  }
+  .trim-handle.left { left: 0; }
+  .trim-handle.right { right: 0; }
+  .trim-handle::after {
+    content: "";
+    width: 2.5px;
+    height: 12px;
+    border-radius: 2px;
+    background: rgba(255,255,255,0.85);
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+  .clip-block.selected .trim-handle::after { opacity: 1; }
+
+  .kf-dot {
+    position: absolute;
+    top: 50%;
+    width: 7px;
+    height: 7px;
+    background: var(--apple-amber);
+    border: 1px solid #fff;
+    transform: translate(-50%, -50%) rotate(45deg);
+    pointer-events: none;
+  }
+
+  .playhead {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 1.5px;
+    background: var(--apple-amber);
+    z-index: 20;
+    pointer-events: none;
+    box-shadow: 0 0 8px rgba(255, 159, 10, 0.7);
+  }
+
+  .playhead::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: -5.5px;
+    width: 12px;
+    height: 12px;
+    background: var(--apple-amber);
+    border-radius: 3px 3px 6px 6px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.6);
+  }
+
+  /* Apple HIG Bottom Tab Bar */
+  .bottom-dock {
+    height: 62px;
+    padding: 6px 8px env(safe-area-inset-bottom, 6px);
+    background: rgba(14, 14, 18, 0.92);
+    backdrop-filter: blur(28px) saturate(180%);
+    -webkit-backdrop-filter: blur(28px) saturate(180%);
+    border-top: 0.5px solid rgba(255, 255, 255, 0.11);
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    z-index: 35;
+    flex-shrink: 0;
+    overflow-x: auto;
+  }
+
+  .dock-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-width: 46px;
+    padding: 4px 6px;
+    border-radius: 12px;
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 10px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: color 0.18s ease, background 0.18s ease, transform 0.18s var(--spring);
+  }
+
+  .dock-item.active {
+    color: var(--apple-blue);
+    background: rgba(10, 132, 255, 0.14);
+  }
+
+  .dock-item:active { transform: scale(0.92); }
+  .dock-icon { font-size: 18px; line-height: 1; }
+
+  /* Floating Apple Liquid Glass Inspector Sheet */
+  .sheet-panel {
+    position: fixed;
+    left: 10px;
+    right: 10px;
+    bottom: 68px;
+    max-height: 44dvh;
+    border-radius: 22px;
+    z-index: 40;
+    display: none;
+    flex-direction: column;
+    overflow: hidden;
+    animation: sheetIn 0.28s var(--spring);
+  }
+
+  .sheet-panel.open { display: flex; }
+
+  @keyframes sheetIn {
+    from { opacity: 0; transform: translateY(20px) scale(0.97); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  .sheet-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px 8px;
+    border-bottom: 0.5px solid rgba(255, 255, 255, 0.09);
+  }
+
+  .sheet-title {
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+
+  .sheet-close {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(255,255,255,0.12);
+    color: var(--text-primary);
+    font-size: 14px;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+  }
+
+  .sheet-body {
+    padding: 12px 16px 16px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .chip-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+    gap: 8px;
+  }
+
+  .action-card {
+    padding: 10px 8px;
+    border-radius: 14px;
+    border: 0.5px solid rgba(255, 255, 255, 0.11);
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--text-primary);
+    font-size: 11px;
+    font-weight: 500;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    transition: background 0.15s ease, transform 0.15s var(--spring);
+  }
+
+  .action-card.active {
+    background: rgba(10, 132, 255, 0.24);
+    border-color: var(--apple-blue);
+  }
+
+  .action-card:active { transform: scale(0.95); }
+
+  .slider-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+  }
+
+  .slider-label {
+    width: 64px;
+    color: var(--text-secondary);
+    flex-shrink: 0;
+  }
+
+  .slider-val {
+    width: 44px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-primary);
+    font-weight: 600;
+    font-size: 11px;
+  }
+
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    flex: 1;
+    height: 4px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.18);
+    outline: none;
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #FFFFFF;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
+    cursor: pointer;
+  }
+
+  .text-input {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: 0.5px solid rgba(255, 255, 255, 0.15);
+    background: rgba(0, 0, 0, 0.45);
+    color: #fff;
+    font-size: 13px;
+    outline: none;
+  }
+
+  .text-input:focus { border-color: var(--apple-blue); }
+
+  /* Export & Toast Modal */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.65);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    z-index: 60;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  .modal-backdrop.open { display: flex; }
+
+  .modal-card {
+    width: 100%;
+    max-width: 360px;
+    border-radius: 24px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .progress-bar {
+    width: 100%;
+    height: 6px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.12);
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #0A84FF, #BF5AF2);
+    transition: width 0.1s linear;
+  }
+
+  .toast {
+    position: fixed;
+    top: 54px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-10px);
+    padding: 8px 16px;
+    border-radius: var(--radius-pill);
+    font-size: 12px;
+    font-weight: 600;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 80;
+    transition: all 0.25s var(--spring);
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <!-- Hidden File Inputs -->
+  <input id="mediaInput" type="file" accept="video/*,image/*,audio/*" multiple hidden />
+  <input id="projectInput" type="file" accept=".json,.jyproj" hidden />
+
+  <!-- Top Apple HIG Bar -->
+  <header class="top-bar">
+    <div class="brand-pill glass">
+      <div class="brand-dot">
+        <svg width="11" height="11" viewBox="0 0 12 12" fill="#fff"><path d="M2.5 1.8L10.2 6L2.5 10.2V1.8Z"/></svg>
+      </div>
+      <span class="brand-title">LuminaCut</span>
+    </div>
+
+    <div class="top-actions">
+      <button class="icon-pill" id="ratioBtn" title="画幅比例">9:16</button>
+      <button class="icon-pill" id="undoBtn" title="撤销">↶</button>
+      <button class="icon-pill" id="redoBtn" title="重做">↷</button>
+      <button class="icon-pill" id="saveProjBtn" title="保存工程">💾</button>
+      <button class="export-pill" id="openExportBtn">导出</button>
+    </div>
+  </header>
+
+  <!-- Center Preview Stage -->
+  <main class="stage-wrap">
+    <div class="canvas-frame" id="canvasFrame">
+      <canvas id="previewCanvas" width="720" height="1280"></canvas>
+    </div>
+
+    <div class="transport-hud glass">
+      <button class="hud-btn" id="stepBackBtn" title="后退 0.1s">⏮</button>
+      <button class="play-btn" id="playBtn" title="播放/暂停">▶</button>
+      <button class="hud-btn" id="stepFwdBtn" title="前进 0.1s">⏭</button>
+      <div class="timecode" id="timecodeDisplay">00:00.00 <span>/ 00:10.00</span></div>
+      <button class="hud-btn" id="kfToggleBtn" title="添加/移除关键帧">◆</button>
+    </div>
+  </main>
+
+  <!-- Multi-Track Timeline -->
+  <section class="timeline-section">
+    <div class="timeline-toolbar">
+      <div class="tl-mini-actions">
+        <button class="tl-chip" id="quickImportBtn">＋ 导入素材</button>
+        <button class="tl-chip" id="quickSplitBtn">✂ 分割</button>
+        <button class="tl-chip" id="quickDeleteBtn">🗑 删除</button>
+      </div>
+      <div class="tl-mini-actions">
+        <span>缩放</span>
+        <input id="zoomSlider" type="range" min="35" max="160" value="72" style="width:74px" />
+      </div>
+    </div>
+
+    <div class="timeline-scroll" id="timelineScroll">
+      <div class="timeline-canvas-inner" id="timelineInner">
+        <div class="ruler" id="timelineRuler"></div>
+        <div class="track-row" data-track="fx"><div class="track-badge">FX</div></div>
+        <div class="track-row" data-track="text"><div class="track-badge">TXT</div></div>
+        <div class="track-row" data-track="pip"><div class="track-badge">PIP</div></div>
+        <div class="track-row" data-track="video"><div class="track-badge">V1</div></div>
+        <div class="track-row" data-track="audio"><div class="track-badge">A1</div></div>
+        <div class="playhead" id="playhead"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Apple HIG Bottom Tab Bar -->
+  <nav class="bottom-dock" id="bottomDock">
+    <button class="dock-item" data-tab="edit"><span class="dock-icon">✂️</span><span>剪辑</span></button>
+    <button class="dock-item" data-tab="audio"><span class="dock-icon">🎵</span><span>音频</span></button>
+    <button class="dock-item" data-tab="text"><span class="dock-icon">T</span><span>文字</span></button>
+    <button class="dock-item" data-tab="sticker"><span class="dock-icon">✦</span><span>贴纸</span></button>
+    <button class="dock-item" data-tab="fx"><span class="dock-icon">✨</span><span>特效</span></button>
+    <button class="dock-item" data-tab="filter"><span class="dock-icon">🎞</span><span>滤镜</span></button>
+    <button class="dock-item" data-tab="chroma"><span class="dock-icon">🪄</span><span>抠像</span></button>
+    <button class="dock-item" data-tab="adjust"><span class="dock-icon">🎛</span><span>调节</span></button>
+  </nav>
+
+  <!-- Liquid Glass Inspector Sheet -->
+  <div class="sheet-panel glass" id="sheetPanel">
+    <div class="sheet-header">
+      <div class="sheet-title" id="sheetTitle">工具面板</div>
+      <button class="sheet-close" id="sheetCloseBtn">✕</button>
+    </div>
+    <div class="sheet-body" id="sheetBody"></div>
+  </div>
+
+  <!-- Export Modal -->
+  <div class="modal-backdrop" id="exportModal">
+    <div class="modal-card glass">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3 style="font-size:16px;font-weight:700;">导出影片</h3>
+        <button class="sheet-close" id="closeExportBtn">✕</button>
+      </div>
+      <div class="slider-row">
+        <span class="slider-label">分辨率</span>
+        <select id="exportRes" class="text-input" style="padding:7px 10px;">
+          <option value="1">1080p 高清 (推荐)</option>
+          <option value="0.75">720p 流畅</option>
+        </select>
+      </div>
+      <div class="slider-row">
+        <span class="slider-label">帧率</span>
+        <select id="exportFps" class="text-input" style="padding:7px 10px;">
+          <option value="30">30 fps</option>
+          <option value="60">60 fps</option>
+        </select>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" id="exportProgress"></div></div>
+      <div id="exportStatus" style="font-size:12px;color:var(--text-secondary);text-align:center;">准备就绪，将实时合成画面与音频</div>
+      <button class="export-pill" id="startExportBtn" style="height:40px;font-size:14px;">开始合成并保存</button>
+    </div>
+  </div>
+
+  <div class="toast glass" id="toast"></div>
+</div>
+
+<script>
+(() => {
+  // ===== State & Data Model =====
+  const RATIOS = [
+    { label: '9:16', w: 720, h: 1280 },
+    { label: '16:9', w: 1280, h: 720 },
+    { label: '1:1',  w: 960, h: 960 },
+    { label: '4:5',  w: 800, h: 1000 }
+  ];
+
+  const FILTERS = [
+    { id: 'none',    name: '原片',     css: 'none' },
+    { id: 'cinema',  name: '电影蓝橙', css: 'contrast(1.14) saturate(1.22) hue-rotate(-8deg)' },
+    { id: 'fuji',    name: '富士胶片', css: 'contrast(1.06) saturate(1.18) brightness(1.04) sepia(0.08)' },
+    { id: 'leica',   name: '黑白徕卡', css: 'grayscale(1) contrast(1.28) brightness(0.96)' },
+    { id: 'cyber',   name: '赛博霓虹', css: 'contrast(1.25) saturate(1.6) hue-rotate(18deg)' },
+    { id: 'warm',    name: '暖阳日系', css: 'brightness(1.08) saturate(1.15) sepia(0.22)' },
+    { id: 'nordic',  name: '冷调北欧', css: 'contrast(1.08) saturate(0.82) hue-rotate(190deg) brightness(1.02)' },
+    { id: 'vintage', name: '复古胶片', css: 'sepia(0.38) contrast(1.12) brightness(0.94)' },
+    { id: 'vivid',   name: '鲜明高反差', css: 'contrast(1.22) saturate(1.38)' }
+  ];
+
+  const EFFECTS = [
+    { id: 'glitch',    name: '赛博故障' },
+    { id: 'grain',     name: '胶片颗粒' },
+    { id: 'vignette',  name: '电影暗角' },
+    { id: 'bloom',     name: '柔光辉光' },
+    { id: 'chromatic', name: '色差分离' },
+    { id: 'vhs',       name: '复古 VHS' },
+    { id: 'scanline',  name: '动态扫描' },
+    { id: 'mirror4',   name: '四格分屏' }
+  ];
+
+  const STICKERS = ['✨', '🎬', '🔥', '', '🎧', '⚡️', '💎', '🌙', '🫧', '🎯', '🚀', '❤️‍🔥'];
+
+  const state = {
+    ratioIdx: 0,
+    currentTime: 0,
+    pxPerSec: 72,
+    playing: false,
+    selectedId: null,
+    activeTab: null,
+    clips: [],
+    history: [],
+    future: [],
+    mediaElements: new Map(),
+    audioCtx: null,
+    recording: false,
+    mediaRecorder: null
+  };
+
+  let uidCounter = 1;
+  const nextId = () => 'c' + (uidCounter++);
+
+  function makeClip(overrides) {
+    return Object.assign({
+      id: nextId(),
+      track: 'video', // fx, text, pip, video, audio
+      type: 'demo',   // demo, video, image, text, sticker, fx, audio, synth
+      name: '片段',
+      start: 0,
+      duration: 4.5,
+      trimStart: 0,
+      scale: 1,
+      x: 0,
+      y: 0,
+      rotation: 0,
+      opacity: 1,
+      speed: 1,
+      reversed: false,
+      mirror: false,
+      brightness: 100,
+      contrast: 100,
+      saturate: 100,
+      blur: 0,
+      filter: 'none',
+      chromaKey: false,
+      chromaTolerance: 75,
+      mask: 'none', // none, circle, rect, split
+      blendMode: 'source-over',
+      animation: 'none', // none, fade, slideUp, pop
+      // Text/FX/Audio specifics
+      text: 'LuminaCut Pro',
+      fontSize: 56,
+      color: '#FFFFFF',
+      bgPill: true,
+      fxType: 'glitch',
+      fxIntensity: 0.65,
+      demoStyle: 'aurora',
+      volume: 0.8,
+      synthType: 'pulse',
+      keyframes: [] // [{t, x, y, scale, rotation, opacity}]
+    }, overrides);
+  }
+
+  // Seed Apple Pro Demo Project
+  function seedDemoProject() {
+    state.clips = [
+      makeClip({
+        track: 'video', type: 'demo', demoStyle: 'aurora',
+        name: '极光流体 4K', start: 0, duration: 5.0
+      }),
+      makeClip({
+        track: 'video', type: 'demo', demoStyle: 'prism',
+        name: '棱镜光影 Pro', start: 5.0, duration: 5.0
+      }),
+      makeClip({
+        track: 'text', type: 'text',
+        name: 'SF 标题', text: 'Shot on LuminaCut',
+        start: 0.6, duration: 4.2, fontSize: 52, y: -120, animation: 'slideUp', bgPill: true
+      }),
+      makeClip({
+        track: 'fx', type: 'fx', fxType: 'vignette',
+        name: '电影暗角', start: 0, duration: 10.0, fxIntensity: 0.55
+      }),
+      makeClip({
+        track: 'audio', type: 'synth', synthType: 'pulse',
+        name: '极简氛围脉冲', start: 0, duration: 10.0, volume: 0.55
+      })
+    ];
+    state.selectedId = state.clips[0].id;
+  }
+
+  // ===== DOM References =====
+  const canvas = document.getElementById('previewCanvas');
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  const offCanvas = document.createElement('canvas');
+  const offCtx = offCanvas.getContext('2d', { willReadFrequently: true });
+
+  const timelineScroll = document.getElementById('timelineScroll');
+  const timelineInner = document.getElementById('timelineInner');
+  const timelineRuler = document.getElementById('timelineRuler');
+  const playheadEl = document.getElementById('playhead');
+  const timecodeDisplay = document.getElementById('timecodeDisplay');
+  const playBtn = document.getElementById('playBtn');
+  const sheetPanel = document.getElementById('sheetPanel');
+  const sheetTitle = document.getElementById('sheetTitle');
+  const sheetBody = document.getElementById('sheetBody');
+  const toastEl = document.getElementById('toast');
+
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => toastEl.classList.remove('show'), 2200);
+    if (window.AndroidBridge && window.AndroidBridge.showToast) {
+      // Optional native feedback kept subtle via web toast
+    }
+  }
+
+  function pushHistory() {
+    const snap = JSON.stringify(state.clips);
+    state.history.push(snap);
+    if (state.history.length > 35) state.history.shift();
+    state.future = [];
+  }
+
+  function getSelectedClip() {
+    return state.clips.find(c => c.id === state.selectedId) || null;
+  }
+
+  function getTotalDuration() {
+    if (!state.clips.length) return 10;
+    return Math.max(8, ...state.clips.map(c => c.start + c.duration));
+  }
+
+  function formatTime(sec) {
+    const s = Math.max(0, sec);
+    const m = Math.floor(s / 60);
+    const rem = s % 60;
+    return `${String(m).padStart(2, '0')}:${rem.toFixed(2).padStart(5, '0')}`;
+  }
+
+  // ===== Keyframe Interpolation =====
+  function evalClipProps(clip, localTime) {
+    const base = {
+      x: clip.x, y: clip.y, scale: clip.scale,
+      rotation: clip.rotation, opacity: clip.opacity
+    };
+    const kfs = clip.keyframes || [];
+    if (!kfs.length) return base;
+    const sorted = [...kfs].sort((a, b) => a.t - b.t);
+    if (localTime <= sorted[0].t) return Object.assign(base, sorted[0]);
+    if (localTime >= sorted[sorted.length - 1].t) return Object.assign(base, sorted[sorted.length - 1]);
+    for (let i = 0; i < sorted.length - 1; i++) {
+      const a = sorted[i], b = sorted[i + 1];
+      if (localTime >= a.t && localTime <= b.t) {
+        const p = (localTime - a.t) / Math.max(0.0001, b.t - a.t);
+        const ease = p * p * (3 - 2 * p); // Apple smoothstep
+        return {
+          x: a.x + (b.x - a.x) * ease,
+          y: a.y + (b.y - a.y) * ease,
+          scale: a.scale + (b.scale - a.scale) * ease,
+          rotation: a.rotation + (b.rotation - a.rotation) * ease,
+          opacity: a.opacity + (b.opacity - a.opacity) * ease
+        };
+      }
+    }
+    return base;
+  }
+
+  // ===== Procedural Demo Footage Renderer =====
+  function drawDemoScene(targetCtx, w, h, style, t) {
+    targetCtx.save();
+    if (style === 'aurora') {
+      const grad = targetCtx.createLinearGradient(0, 0, w, h);
+      grad.addColorStop(0, '#050914');
+      grad.addColorStop(0.5, '#0A1E3D');
+      grad.addColorStop(1, '#120824');
+      targetCtx.fillStyle = grad;
+      targetCtx.fillRect(0, 0, w, h);
+
+      for (let i = 0; i < 4; i++) {
+        const cx = w * (0.25 + 0.5 * Math.sin(t * 0.65 + i * 1.7));
+        const cy = h * (0.3 + 0.4 * Math.cos(t * 0.48 + i * 1.3));
+        const r = Math.max(w, h) * 0.45;
+        const rg = targetCtx.createRadialGradient(cx, cy, 10, cx, cy, r);
+        const colors = [
+          ['rgba(10,132,255,0.65)', 'rgba(10,132,255,0)'],
+          ['rgba(191,90,242,0.55)', 'rgba(191,90,242,0)'],
+          ['rgba(100,210,255,0.48)', 'rgba(100,210,255,0)'],
+          ['rgba(48,209,88,0.35)',  'rgba(48,209,88,0)']
+        ][i];
+        rg.addColorStop(0, colors[0]);
+        rg.addColorStop(1, colors[1]);
+        targetCtx.fillStyle = rg;
+        targetCtx.fillRect(0, 0, w, h);
+      }
+
+      // Subtle Apple Pro grid rings
+      targetCtx.strokeStyle = 'rgba(255,255,255,0.12)';
+      targetCtx.lineWidth = 2;
+      targetCtx.beginPath();
+      targetCtx.arc(w / 2, h / 2, Math.min(w, h) * (0.22 + 0.03 * Math.sin(t * 2)), 0, Math.PI * 2);
+      targetCtx.stroke();
+    } else if (style === 'prism') {
+      targetCtx.fillStyle = '#07070A';
+      targetCtx.fillRect(0, 0, w, h);
+      for (let i = 0; i < 7; i++) {
+        const angle = t * 0.4 + i * 0.9;
+        const x1 = w / 2 + Math.cos(angle) * w * 0.5;
+        const y1 = h / 2 + Math.sin(angle) * h * 0.5;
+        const lg = targetCtx.createLinearGradient(w - x1, h - y1, x1, y1);
+        lg.addColorStop(0, 'rgba(255,159,10,0)');
+        lg.addColorStop(0.5, i % 2 === 0 ? 'rgba(255,159,10,0.28)' : 'rgba(10,132,255,0.32)');
+        lg.addColorStop(1, 'rgba(191,90,242,0)');
+        targetCtx.strokeStyle = lg;
+        targetCtx.lineWidth = 44;
+        targetCtx.beginPath();
+        targetCtx.moveTo(w - x1, h - y1);
+        targetCtx.lineTo(x1, y1);
+        targetCtx.stroke();
+      }
+    } else if (style === 'greenscreen') {
+      // Built-in green screen subject for testing Chroma Key
+      targetCtx.fillStyle = '#00D84A';
+      targetCtx.fillRect(0, 0, w, h);
+      targetCtx.fillStyle = '#FFFFFF';
+      targetCtx.beginPath();
+      targetCtx.arc(w / 2, h / 2 + Math.sin(t * 3) * 28, Math.min(w, h) * 0.22, 0, Math.PI * 2);
+      targetCtx.fill();
+      targetCtx.fillStyle = '#0A84FF';
+      targetCtx.font = `700 ${Math.round(w * 0.08)}px -apple-system, sans-serif`;
+      targetCtx.textAlign = 'center';
+      targetCtx.textBaseline = 'middle';
+      targetCtx.fillText('PRO', w / 2, h / 2 + Math.sin(t * 3) * 28);
+    }
+    targetCtx.restore();
+  }
+
+  // ===== Canvas Frame Compositor =====
+  function renderFrame(time) {
+    const W = canvas.width;
+    const H = canvas.height;
+    ctx.save();
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(0, 0, W, H);
+
+    const drawOrder = ['video', 'pip', 'text'];
+    for (const trackName of drawOrder) {
+      const activeClips = state.clips.filter(
+        c => c.track === trackName && time >= c.start && time <= c.start + c.duration
+      );
+      for (const clip of activeClips) {
+        drawVisualClip(clip, time - clip.start, W, H);
+      }
+    }
+
+    // Apply FX track overlays
+    const fxClips = state.clips.filter(
+      c => c.track === 'fx' && time >= c.start && time <= c.start + c.duration
+    );
+    for (const fx of fxClips) {
+      applyFxOverlay(fx, time - fx.start, W, H);
+    }
+
+    ctx.restore();
+  }
+
+  function drawVisualClip(clip, localTime, W, H) {
+    const props = evalClipProps(clip, localTime);
+    let animAlpha = 1;
+    let animOffsetY = 0;
+    let animScale = 1;
+
+    if (clip.animation === 'fade' && localTime < 0.6) {
+      animAlpha = localTime / 0.6;
+    } else if (clip.animation === 'slideUp' && localTime < 0.55) {
+      const p = 1 - Math.pow(1 - localTime / 0.55, 3);
+      animOffsetY = (1 - p) * 60;
+      animAlpha = p;
+    } else if (clip.animation === 'pop' && localTime < 0.45) {
+      const p = localTime / 0.45;
+      animScale = 0.6 + 0.4 * (1 + Math.sin((p - 0.5) * Math.PI) * 0.15);
+      animAlpha = Math.min(1, p * 2);
+    }
+
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, Math.min(1, props.opacity * animAlpha));
+    ctx.globalCompositeOperation = clip.blendMode || 'source-over';
+
+    // Transform around center
+    ctx.translate(W / 2 + props.x, H / 2 + props.y + animOffsetY);
+    ctx.rotate((props.rotation * Math.PI) / 180);
+    ctx.scale((clip.mirror ? -1 : 1) * props.scale * animScale, props.scale * animScale);
+
+    // Masking
+    if (clip.mask === 'circle') {
+      ctx.beginPath();
+      ctx.arc(0, 0, Math.min(W, H) * 0.36, 0, Math.PI * 2);
+      ctx.clip();
+    } else if (clip.mask === 'rect') {
+      const rw = W * 0.72, rh = H * 0.55;
+      ctx.beginPath();
+      ctx.roundRect(-rw / 2, -rh / 2, rw, rh, 44);
+      ctx.clip();
+    } else if (clip.mask === 'split') {
+      ctx.beginPath();
+      ctx.rect(-W / 2, -H / 2, W, H / 2);
+      ctx.clip();
+    }
+
+    // Color & Filter string
+    const fObj = FILTERS.find(f => f.id === clip.filter);
+    const filterParts = [];
+    if (fObj && fObj.css !== 'none') filterParts.push(fObj.css);
+    if (clip.brightness !== 100) filterParts.push(`brightness(${clip.brightness}%)`);
+    if (clip.contrast !== 100) filterParts.push(`contrast(${clip.contrast}%)`);
+    if (clip.saturate !== 100) filterParts.push(`saturate(${clip.saturate}%)`);
+    if (clip.blur > 0) filterParts.push(`blur(${clip.blur}px)`);
+    ctx.filter = filterParts.length ? filterParts.join(' ') : 'none';
+
+    const effTime = clip.reversed
+      ? Math.max(0, clip.duration - localTime * clip.speed)
+      : localTime * clip.speed;
+
+    if (clip.type === 'demo') {
+      if (clip.chromaKey) {
+        offCanvas.width = 360;
+        offCanvas.height = Math.round(360 * (H / W));
+        drawDemoScene(offCtx, offCanvas.width, offCanvas.height, clip.demoStyle, effTime + clip.trimStart);
+        applyChromaKey(offCtx, offCanvas.width, offCanvas.height, clip.chromaTolerance);
+        ctx.drawImage(offCanvas, -W / 2, -H / 2, W, H);
+      } else {
+        ctx.translate(-W / 2, -H / 2);
+        drawDemoScene(ctx, W, H, clip.demoStyle, effTime + clip.trimStart);
+      }
+    } else if (clip.type === 'video' || clip.type === 'image') {
+      const el = state.mediaElements.get(clip.id);
+      if (el) {
+        if (clip.type === 'video' && !state.playing) {
+          const targetT = Math.min(el.duration || 10, clip.trimStart + effTime);
+          if (Math.abs(el.currentTime - targetT) > 0.08 && el.readyState >= 2) {
+            el.currentTime = targetT;
+          }
+        }
+        const sw = el.videoWidth || el.naturalWidth || W;
+        const sh = el.videoHeight || el.naturalHeight || H;
+        const fit = Math.min(W / sw, H / sh);
+        const dw = sw * fit, dh = sh * fit;
+        if (clip.chromaKey) {
+          offCanvas.width = 360;
+          offCanvas.height = Math.max(1, Math.round(360 * (dh / dw)));
+          offCtx.clearRect(0, 0, offCanvas.width, offCanvas.height);
+          offCtx.drawImage(el, 0, 0, offCanvas.width, offCanvas.height);
+          applyChromaKey(offCtx, offCanvas.width, offCanvas.height, clip.chromaTolerance);
+          ctx.drawImage(offCanvas, -dw / 2, -dh / 2, dw, dh);
+        } else {
+          ctx.drawImage(el, -dw / 2, -dh / 2, dw, dh);
+        }
+      }
+    } else if (clip.type === 'text') {
+      ctx.font = `700 ${clip.fontSize}px -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const metrics = ctx.measureText(clip.text);
+      const padX = 28, padY = 16;
+      const bw = metrics.width + padX * 2;
+      const bh = clip.fontSize + padY * 2;
+      if (clip.bgPill) {
+        ctx.fillStyle = 'rgba(20, 20, 26, 0.68)';
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(-bw / 2, -bh / 2, bw, bh, bh / 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.shadowColor = 'rgba(0,0,0,0.55)';
+      ctx.shadowBlur = 14;
+      ctx.fillStyle = clip.color || '#FFFFFF';
+      ctx.fillText(clip.text, 0, 2);
+    } else if (clip.type === 'sticker') {
+      ctx.font = `${clip.fontSize * 2.1}px sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(clip.text, 0, 0);
+    }
+
+    ctx.restore();
+  }
+
+  function applyChromaKey(targetCtx, w, h, tolerance) {
+    const img = targetCtx.getImageData(0, 0, w, h);
+    const d = img.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const r = d[i], g = d[i + 1], b = d[i + 2];
+      if (g > 110 && g - Math.max(r, b) > (110 - tolerance)) {
+        d[i + 3] = 0;
+      }
+    }
+    targetCtx.putImageData(img, 0, 0);
+  }
+
+  function applyFxOverlay(fx, t, W, H) {
+    const power = fx.fxIntensity ?? 0.6;
+    ctx.save();
+    if (fx.fxType === 'vignette') {
+      const rg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.28, W / 2, H / 2, Math.max(W, H) * 0.72);
+      rg.addColorStop(0, 'rgba(0,0,0,0)');
+      rg.addColorStop(1, `rgba(0,0,0,${0.85 * power})`);
+      ctx.fillStyle = rg;
+      ctx.fillRect(0, 0, W, H);
+    } else if (fx.fxType === 'glitch') {
+      const slices = Math.floor(4 + 6 * power);
+      for (let i = 0; i < slices; i++) {
+        const y = ((Math.sin(t * 23 + i * 7.3) + 1) * 0.5) * H;
+        const sh = 12 + (i % 3) * 16;
+        const dx = Math.sin(t * 45 + i * 3) * 28 * power;
+        ctx.drawImage(canvas, 0, y, W, sh, dx, y, W, sh);
+      }
+    } else if (fx.fxType === 'grain') {
+      ctx.fillStyle = `rgba(255,255,255,${0.08 * power})`;
+      for (let i = 0; i < 160; i++) {
+        const rx = (Math.sin(i * 12.9898 + t * 60) * 43758.5453) % 1;
+        const ry = (Math.sin(i * 78.233 + t * 60) * 43758.5453) % 1;
+        ctx.fillRect(Math.abs(rx) * W, Math.abs(ry) * H, 2, 2);
+      }
+    } else if (fx.fxType === 'bloom') {
+      ctx.globalCompositeOperation = 'screen';
+      ctx.filter = `blur(${Math.round(18 * power)}px) brightness(1.15)`;
+      ctx.globalAlpha = 0.42 * power;
+      ctx.drawImage(canvas, 0, 0);
+    } else if (fx.fxType === 'chromatic') {
+      ctx.globalCompositeOperation = 'screen';
+      ctx.globalAlpha = 0.25 * power;
+      ctx.drawImage(canvas, -8 * power, 0);
+      ctx.drawImage(canvas, 8 * power, 0);
+    } else if (fx.fxType === 'scanline' || fx.fxType === 'vhs') {
+      ctx.fillStyle = `rgba(0,0,0,${0.25 * power})`;
+      for (let y = 0; y < H; y += 6) {
+        ctx.fillRect(0, y, W, 2);
+      }
+      if (fx.fxType === 'vhs') {
+        const barY = (t * 140) % H;
+        ctx.fillStyle = 'rgba(255,255,255,0.12)';
+        ctx.fillRect(0, barY, W, 18);
+      }
+    } else if (fx.fxType === 'mirror4') {
+      offCanvas.width = W;
+      offCanvas.height = H;
+      offCtx.drawImage(canvas, 0, 0);
+      ctx.clearRect(0, 0, W, H);
+      ctx.drawImage(offCanvas, 0, 0, W / 2, H / 2);
+      ctx.drawImage(offCanvas, W / 2, 0, W / 2, H / 2);
+      ctx.drawImage(offCanvas, 0, H / 2, W / 2, H / 2);
+      ctx.drawImage(offCanvas, W / 2, H / 2, W / 2, H / 2);
+    }
+    ctx.restore();
+  }
+
+  // ===== Web Audio Synth Engine =====
+  let activeSynthNodes = [];
+  function startSynthAudio() {
+    stopSynthAudio();
+    const synthClips = state.clips.filter(
+      c => c.track === 'audio' && c.type === 'synth' && state.currentTime < c.start + c.duration
+    );
+    if (!synthClips.length) return;
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return;
+    if (!state.audioCtx) state.audioCtx = new AudioContextClass();
+    if (state.audioCtx.state === 'suspended') state.audioCtx.resume();
+
+    for (const clip of synthClips) {
+      const osc = state.audioCtx.createOscillator();
+      const gain = state.audioCtx.createGain();
+      osc.type = clip.synthType === 'piano' ? 'triangle' : clip.synthType === 'bass' ? 'sawtooth' : 'sine';
+      osc.frequency.value = clip.synthType === 'bass' ? 98 : clip.synthType === 'piano' ? 261.6 : 196;
+      gain.gain.value = (clip.volume ?? 0.5) * 0.08;
+      osc.connect(gain);
+      gain.connect(state.audioCtx.destination);
+      osc.start();
+      activeSynthNodes.push({ osc, gain });
+    }
+  }
+
+  function stopSynthAudio() {
+    activeSynthNodes.forEach(n => {
+      try { n.osc.stop(); n.osc.disconnect(); } catch (_) {}
+    });
+    activeSynthNodes = [];
+  }
+
+  // ===== Timeline Rendering & Touch Drag =====
+  function renderTimeline() {
+    const total = getTotalDuration() + 3;
+    const totalPx = Math.max(timelineScroll.clientWidth, Math.ceil(total * state.pxPerSec) + 80);
+    timelineInner.style.width = totalPx + 'px';
+
+    // Ruler ticks
+    timelineRuler.innerHTML = '';
+    const step = state.pxPerSec >= 90 ? 0.5 : 1;
+    for (let s = 0; s <= total; s += step) {
+      const tick = document.createElement('div');
+      const isMajor = Math.abs(s % 1) < 0.01;
+      tick.className = 'ruler-tick' + (isMajor ? ' major' : '');
+      tick.style.left = (44 + s * state.pxPerSec) + 'px';
+      if (isMajor) tick.textContent = `${s}s`;
+      timelineRuler.appendChild(tick);
+    }
+
+    // Clear old clips
+    timelineInner.querySelectorAll('.clip-block').forEach(el => el.remove());
+
+    for (const clip of state.clips) {
+      const row = timelineInner.querySelector(`.track-row[data-track="${clip.track}"]`);
+      if (!row) continue;
+      const el = document.createElement('div');
+      el.className = `clip-block clip-${clip.track}` + (clip.id === state.selectedId ? ' selected' : '');
+      el.style.left = (44 + clip.start * state.pxPerSec) + 'px';
+      el.style.width = Math.max(28, clip.duration * state.pxPerSec) + 'px';
+      el.dataset.id = clip.id;
+
+      const label = document.createElement('span');
+      label.textContent = clip.name;
+      label.style.pointerEvents = 'none';
+      el.appendChild(label);
+
+      // Keyframe diamonds on clip
+      (clip.keyframes || []).forEach(kf => {
+        const dot = document.createElement('div');
+        dot.className = 'kf-dot';
+        dot.style.left = (kf.t * state.pxPerSec) + 'px';
+        el.appendChild(dot);
+      });
+
+      // Left & Right Trim Handles
+      const leftH = document.createElement('div');
+      leftH.className = 'trim-handle left';
+      const rightH = document.createElement('div');
+      rightH.className = 'trim-handle right';
+      el.appendChild(leftH);
+      el.appendChild(rightH);
+
+      attachClipDrag(el, clip, leftH, rightH);
+      row.appendChild(el);
+    }
+
+    updatePlayheadUI();
+  }
+
+  function attachClipDrag(el, clip, leftH, rightH) {
+    let mode = null, startX = 0, origStart = 0, origDur = 0, origTrim = 0;
+
+    el.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      state.selectedId = clip.id;
+      if (e.target === leftH) mode = 'trimL';
+      else if (e.target === rightH) mode = 'trimR';
+      else mode = 'move';
+
+      startX = e.clientX;
+      origStart = clip.start;
+      origDur = clip.duration;
+      origTrim = clip.trimStart;
+      el.setPointerCapture(e.pointerId);
+      renderTimeline();
+      if (state.activeTab) openSheet(state.activeTab);
+    });
+
+    el.addEventListener('pointermove', (e) => {
+      if (!mode) return;
+      const dxSec = (e.clientX - startX) / state.pxPerSec;
+      if (mode === 'move') {
+        let nextStart = Math.max(0, origStart + dxSec);
+        // Magnetic snap to playhead or 0
+        if (Math.abs(nextStart - state.currentTime) < 0.14) nextStart = state.currentTime;
+        if (nextStart < 0.1) nextStart = 0;
+        clip.start = Number(nextStart.toFixed(2));
+      } else if (mode === 'trimL') {
+        const clamped = Math.min(origDur - 0.3, Math.max(-origStart, dxSec));
+        clip.start = Number((origStart + clamped).toFixed(2));
+        clip.duration = Number((origDur - clamped).toFixed(2));
+        clip.trimStart = Math.max(0, Number((origTrim + clamped).toFixed(2)));
+      } else if (mode === 'trimR') {
+        clip.duration = Math.max(0.3, Number((origDur + dxSec).toFixed(2)));
+      }
+      renderTimeline();
+      renderFrame(state.currentTime);
+    });
+
+    el.addEventListener('pointerup', () => {
+      if (mode) pushHistory();
+      mode = null;
+    });
+  }
+
+  function updatePlayheadUI() {
+    playheadEl.style.left = (44 + state.currentTime * state.pxPerSec) + 'px';
+    timecodeDisplay.innerHTML = `${formatTime(state.currentTime)} <span>/ ${formatTime(getTotalDuration())}</span>`;
+    const clip = getSelectedClip();
+    const kfBtn = document.getElementById('kfToggleBtn');
+    const hasKf = clip && (clip.keyframes || []).some(k => Math.abs(k.t - (state.currentTime - clip.start)) < 0.12);
+    kfBtn.classList.toggle('active', !!hasKf);
+  }
+
+  // Ruler scrubbing
+  let scrubbing = false;
+  function scrubAtClientX(clientX) {
+    const rect = timelineInner.getBoundingClientRect();
+    const x = clientX - rect.left - 44;
+    state.currentTime = Math.max(0, Math.min(getTotalDuration(), x / state.pxPerSec));
+    updatePlayheadUI();
+    renderFrame(state.currentTime);
+  }
+  timelineRuler.addEventListener('pointerdown', (e) => {
+    scrubbing = true;
+    timelineRuler.setPointerCapture(e.pointerId);
+    scrubAtClientX(e.clientX);
+  });
+  timelineRuler.addEventListener('pointermove', (e) => {
+    if (scrubbing) scrubAtClientX(e.clientX);
+  });
+  timelineRuler.addEventListener('pointerup', () => scrubbing = false);
+
+  // Direct Canvas Touch Drag for Moving Selected Clip
+  let canvasDragging = false, cStartX = 0, cStartY = 0, cOrigX = 0, cOrigY = 0;
+  canvas.addEventListener('pointerdown', (e) => {
+    const clip = getSelectedClip();
+    if (!clip || clip.track === 'audio' || clip.track === 'fx') return;
+    canvasDragging = true;
+    canvas.setPointerCapture(e.pointerId);
+    cStartX = e.clientX;
+    cStartY = e.clientY;
+    cOrigX = clip.x;
+    cOrigY = clip.y;
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!canvasDragging) return;
+    const clip = getSelectedClip();
+    if (!clip) return;
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
+    clip.x = Math.round(cOrigX + (e.clientX - cStartX) * scaleX);
+    clip.y = Math.round(cOrigY + (e.clientY - cStartY) * scaleY);
+    renderFrame(state.currentTime);
+  });
+  canvas.addEventListener('pointerup', () => {
+    if (canvasDragging) pushHistory();
+    canvasDragging = false;
+  });
+
+  // ===== Playback Loop =====
+  let lastTs = 0;
+  function togglePlay() {
+    state.playing = !state.playing;
+    playBtn.textContent = state.playing ? '❚❚' : '▶';
+    if (state.playing) {
+      if (state.currentTime >= getTotalDuration() - 0.05) state.currentTime = 0;
+      lastTs = performance.now();
+      startSynthAudio();
+      state.clips.forEach(c => {
+        if (c.type === 'video' || c.type === 'audio') {
+          const el = state.mediaElements.get(c.id);
+          if (el && state.currentTime >= c.start && state.currentTime < c.start + c.duration) {
+            el.currentTime = c.trimStart + (state.currentTime - c.start) * c.speed;
+            el.play().catch(() => {});
+          }
+        }
+      });
+      requestAnimationFrame(tick);
+    } else {
+      stopSynthAudio();
+      state.mediaElements.forEach(el => { if (el.pause) el.pause(); });
+    }
+  }
+
+  function tick(ts) {
+    if (!state.playing) return;
+    const dt = Math.min(0.1, (ts - lastTs) / 1000);
+    lastTs = ts;
+    state.currentTime += dt;
+    if (state.currentTime >= getTotalDuration()) {
+      state.currentTime = getTotalDuration();
+      togglePlay();
+      renderFrame(state.currentTime);
+      updatePlayheadUI();
+      return;
+    }
+    renderFrame(state.currentTime);
+    updatePlayheadUI();
+    requestAnimationFrame(tick);
+  }
+
+  // ===== Editing Operations =====
+  function splitSelectedClip() {
+    const clip = getSelectedClip();
+    if (!clip) return showToast('请先选中一个片段');
+    const local = state.currentTime - clip.start;
+    if (local <= 0.15 || local >= clip.duration - 0.15) {
+      return showToast('请将播放头移动到片段中间位置');
+    }
+    pushHistory();
+    const right = makeClip({
+      ...JSON.parse(JSON.stringify(clip)),
+      id: nextId(),
+      start: Number(state.currentTime.toFixed(2)),
+      duration: Number((clip.duration - local).toFixed(2)),
+      trimStart: Number((clip.trimStart + local).toFixed(2))
+    });
+    if (state.mediaElements.has(clip.id)) {
+      state.mediaElements.set(right.id, state.mediaElements.get(clip.id));
+    }
+    clip.duration = Number(local.toFixed(2));
+    state.clips.push(right);
+    state.selectedId = right.id;
+    renderTimeline();
+    renderFrame(state.currentTime);
+    showToast('已分割片段');
+  }
+
+  function deleteSelectedClip() {
+    const clip = getSelectedClip();
+    if (!clip) return;
+    pushHistory();
+    state.clips = state.clips.filter(c => c.id !== clip.id);
+    state.selectedId = state.clips[0]?.id || null;
+    renderTimeline();
+    renderFrame(state.currentTime);
+    showToast('已删除片段');
+  }
+
+  function toggleKeyframeAtPlayhead() {
+    const clip = getSelectedClip();
+    if (!clip) return showToast('请先选中片段');
+    const local = Number((state.currentTime - clip.start).toFixed(2));
+    if (local < 0 || local > clip.duration) return showToast('播放头不在当前片段范围内');
+    pushHistory();
+    clip.keyframes = clip.keyframes || [];
+    const idx = clip.keyframes.findIndex(k => Math.abs(k.t - local) < 0.12);
+    if (idx >= 0) {
+      clip.keyframes.splice(idx, 1);
+      showToast('已移除关键帧');
+    } else {
+      clip.keyframes.push({
+        t: local, x: clip.x, y: clip.y,
+        scale: clip.scale, rotation: clip.rotation, opacity: clip.opacity
+      });
+      showToast('已打入关键帧 ◆');
+    }
+    renderTimeline();
+  }
+
+  // ===== Media Import =====
+  document.getElementById('mediaInput').addEventListener('change', (e) => {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+    pushHistory();
+    files.forEach((file) => {
+      const url = URL.createObjectURL(file);
+      if (file.type.startsWith('video/')) {
+        const video = document.createElement('video');
+        video.src = url;
+        video.muted = false;
+        video.playsInline = true;
+        video.onloadedmetadata = () => {
+          const clip = makeClip({
+            track: 'video', type: 'video', name: file.name.slice(0, 14),
+            start: state.currentTime, duration: Math.min(30, video.duration || 5)
+          });
+          state.mediaElements.set(clip.id, video);
+          state.clips.push(clip);
+          state.selectedId = clip.id;
+          renderTimeline();
+          renderFrame(state.currentTime);
+        };
+      } else if (file.type.startsWith('image/')) {
+        const img = new Image();
+        img.src = url;
+        img.onload = () => {
+          const clip = makeClip({
+            track: 'pip', type: 'image', name: file.name.slice(0, 14),
+            start: state.currentTime, duration: 4.0
+          });
+          state.mediaElements.set(clip.id, img);
+          state.clips.push(clip);
+          state.selectedId = clip.id;
+          renderTimeline();
+          renderFrame(state.currentTime);
+        };
+      } else if (file.type.startsWith('audio/')) {
+        const audio = new Audio(url);
+        audio.onloadedmetadata = () => {
+          const clip = makeClip({
+            track: 'audio', type: 'audio', name: file.name.slice(0, 14),
+            start: state.currentTime, duration: Math.min(60, audio.duration || 8)
+          });
+          state.mediaElements.set(clip.id, audio);
+          state.clips.push(clip);
+          state.selectedId = clip.id;
+          renderTimeline();
+        };
+      }
+    });
+    e.target.value = '';
+    showToast(`已导入 ${files.length} 个素材`);
+  });
+
+  // ===== Liquid Glass Bottom Sheets =====
+  function openSheet(tab) {
+    state.activeTab = tab;
+    document.querySelectorAll('.dock-item').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+    sheetPanel.classList.add('open');
+    const clip = getSelectedClip();
+
+    if (tab === 'edit') {
+      sheetTitle.textContent = '剪辑工具';
+      sheetBody.innerHTML = `
+        <div class="chip-grid">
+          <button class="action-card" id="shImport"><span>📁</span><span>导入本地</span></button>
+          <button class="action-card" id="shSplit"><span>✂️</span><span>分割片段</span></button>
+          <button class="action-card" id="shDup"><span>⧉</span><span>复制片段</span></button>
+          <button class="action-card" id="shMirror"><span>⇋</span><span>镜像翻转</span></button>
+          <button class="action-card" id="shRev"><span>⏪</span><span>倒放画面</span></button>
+          <button class="action-card" id="shGreen"><span>🟩</span><span>绿幕演示</span></button>
+          <button class="action-card" id="shDel" style="color:var(--apple-red)"><span>🗑</span><span>删除</span></button>
+        </div>
+        ${clip ? `
+        <div class="slider-row">
+          <span class="slider-label">常规变速</span>
+          <input type="range" id="shSpeed" min="0.25" max="4" step="0.25" value="${clip.speed}" />
+          <span class="slider-val" id="shSpeedVal">${clip.speed}x</span>
+        </div>
+        <div class="chip-grid">
+          ${['none','fade','slideUp','pop'].map(a => `
+            <button class="action-card ${clip.animation===a?'active':''}" data-anim="${a}">
+              <span>${a==='none'?'无动画':a==='fade'?'淡入':a==='slideUp'?'上滑入场':'弹性缩放'}</span>
+            </button>`).join('')}
+        </div>` : '<div style="font-size:12px;color:var(--text-secondary)">请在时间轴选择一个片段</div>'}
+      `;
+      document.getElementById('shImport').onclick = () => document.getElementById('mediaInput').click();
+      document.getElementById('shSplit').onclick = splitSelectedClip;
+      document.getElementById('shDel').onclick = deleteSelectedClip;
+      document.getElementById('shDup').onclick = () => {
+        if (!clip) return;
+        pushHistory();
+        const copy = makeClip({ ...JSON.parse(JSON.stringify(clip)), id: nextId(), start: clip.start + clip.duration });
+        if (state.mediaElements.has(clip.id)) state.mediaElements.set(copy.id, state.mediaElements.get(clip.id));
+        state.clips.push(copy);
+        state.selectedId = copy.id;
+        renderTimeline();
+        showToast('已复制片段');
+      };
+      document.getElementById('shMirror').onclick = () => {
+        if (!clip) return;
+        pushHistory();
+        clip.mirror = !clip.mirror;
+        renderFrame(state.currentTime);
+        showToast(clip.mirror ? '已开启镜像' : '已取消镜像');
+      };
+      document.getElementById('shRev').onclick = () => {
+        if (!clip) return;
+        pushHistory();
+        clip.reversed = !clip.reversed;
+        renderFrame(state.currentTime);
+        showToast(clip.reversed ? '已开启倒放' : '已恢复正放');
+      };
+      document.getElementById('shGreen').onclick = () => {
+        pushHistory();
+        const c = makeClip({ track: 'pip', type: 'demo', demoStyle: 'greenscreen', name: '绿幕素材', start: state.currentTime, duration: 4, scale: 0.65 });
+        state.clips.push(c);
+        state.selectedId = c.id;
+        renderTimeline();
+        renderFrame(state.currentTime);
+        showToast('已添加绿幕画中画，可前往“抠像”体验');
+      };
+      const sp = document.getElementById('shSpeed');
+      if (sp) sp.oninput = () => {
+        clip.speed = Number(sp.value);
+        document.getElementById('shSpeedVal').textContent = clip.speed + 'x';
+      };
+      sheetBody.querySelectorAll('[data-anim]').forEach(btn => {
+        btn.onclick = () => {
+          clip.animation = btn.dataset.anim;
+          openSheet('edit');
+          renderFrame(state.currentTime);
+        };
+      });
+    } else if (tab === 'audio') {
+      sheetTitle.textContent = '音频与录音';
+      sheetBody.innerHTML = `
+        <div class="chip-grid">
+          <button class="action-card" data-synth="pulse"><span>🌊</span><span>极简脉冲</span></button>
+          <button class="action-card" data-synth="piano"><span>🎹</span><span>氛围钢琴</span></button>
+          <button class="action-card" data-synth="bass"><span>🔊</span><span>电影低音</span></button>
+          <button class="action-card" id="shRecBtn" style="${state.recording ? 'border-color:var(--apple-red);color:var(--apple-red)' : ''}">
+            <span>🎙</span><span>${state.recording ? '停止录音' : '麦克风录音'}</span>
+          </button>
+        </div>
+        ${clip && clip.track === 'audio' ? `
+        <div class="slider-row">
+          <span class="slider-label">片段音量</span>
+          <input type="range" id="shVol" min="0" max="1" step="0.05" value="${clip.volume}" />
+          <span class="slider-val" id="shVolVal">${Math.round(clip.volume*100)}%</span>
+        </div>` : ''}
+      `;
+      sheetBody.querySelectorAll('[data-synth]').forEach(b => {
+        b.onclick = () => {
+          pushHistory();
+          const c = makeClip({
+            track: 'audio', type: 'synth', synthType: b.dataset.synth,
+            name: b.innerText.trim(), start: state.currentTime, duration: 6
+          });
+          state.clips.push(c);
+          state.selectedId = c.id;
+          renderTimeline();
+          showToast('已添加氛围音轨');
+        };
+      });
+      document.getElementById('shRecBtn').onclick = toggleMicRecording;
+      const vol = document.getElementById('shVol');
+      if (vol) vol.oninput = () => {
+        clip.volume = Number(vol.value);
+        document.getElementById('shVolVal').textContent = Math.round(clip.volume * 100) + '%';
+      };
+    } else if (tab === 'text') {
+      sheetTitle.textContent = '文字与智能字幕';
+      sheetBody.innerHTML = `
+        <div class="chip-grid">
+          <button class="action-card" id="addSfTitle"><span></span><span>SF 胶囊标题</span></button>
+          <button class="action-card" id="addSubAuto"><span>💬</span><span>一键智能字幕</span></button>
+          <button class="action-card" id="ttsSpeak"><span>🗣</span><span>TTS 朗读</span></button>
+        </div>
+        ${clip && clip.type === 'text' ? `
+        <input class="text-input" id="txtEdit" value="${clip.text.replace(/"/g, '&quot;')}" placeholder="输入字幕文本..." />
+        <div class="slider-row">
+          <span class="slider-label">字号</span>
+          <input type="range" id="txtSize" min="24" max="120" value="${clip.fontSize}" />
+          <span class="slider-val">${clip.fontSize}px</span>
+        </div>
+        <div class="slider-row">
+          <span class="slider-label">字体颜色</span>
+          <input type="color" id="txtColor" value="${clip.color}" style="width:44px;height:28px;border:none;background:none;" />
+          <label style="margin-left:auto;font-size:12px;display:flex;align-items:center;gap:6px;">
+            <input type="checkbox" id="txtPill" ${clip.bgPill ? 'checked' : ''} /> 毛玻璃胶囊底
+          </label>
+        </div>` : ''}
+      `;
+      document.getElementById('addSfTitle').onclick = () => {
+        pushHistory();
+        const c = makeClip({ track: 'text', type: 'text', name: 'SF 标题', text: 'Pro Workflow', start: state.currentTime, duration: 3.5, animation: 'slideUp' });
+        state.clips.push(c);
+        state.selectedId = c.id;
+        renderTimeline();
+        renderFrame(state.currentTime);
+        openSheet('text');
+      };
+      document.getElementById('addSubAuto').onclick = () => {
+        pushHistory();
+        const lines = ['极致流畅的剪辑体验', 'Apple HIG 视觉美学', '随时随地创作大片'];
+        lines.forEach((line, i) => {
+          state.clips.push(makeClip({
+            track: 'text', type: 'text', name: `字幕 ${i+1}`, text: line,
+            start: i * 3.0, duration: 2.8, fontSize: 40, y: 340, animation: 'fade', bgPill: true
+          }));
+        });
+        renderTimeline();
+        renderFrame(state.currentTime);
+        showToast('已生成 3 段智能字幕');
+      };
+      document.getElementById('ttsSpeak').onclick = () => {
+        const text = (clip && clip.type === 'text') ? clip.text : '欢迎使用 LuminaCut 专业视频剪辑';
+        if ('speechSynthesis' in window) {
+          const u = new SpeechSynthesisUtterance(text);
+          u.lang = 'zh-CN';
+          speechSynthesis.speak(u);
+          showToast('正在 TTS 朗读');
+        } else {
+          showToast('当前系统暂不支持 TTS');
+        }
+      };
+      const te = document.getElementById('txtEdit');
+      if (te) te.oninput = () => { clip.text = te.value; clip.name = te.value.slice(0, 10) || '文本'; renderFrame(state.currentTime); renderTimeline(); };
+      const ts = document.getElementById('txtSize');
+      if (ts) ts.oninput = () => { clip.fontSize = Number(ts.value); renderFrame(state.currentTime); };
+      const tc = document.getElementById('txtColor');
+      if (tc) tc.oninput = () => { clip.color = tc.value; renderFrame(state.currentTime); };
+      const tp = document.getElementById('txtPill');
+      if (tp) tp.onchange = () => { clip.bgPill = tp.checked; renderFrame(state.currentTime); };
+    } else if (tab === 'sticker') {
+      sheetTitle.textContent = '贴纸库';
+      sheetBody.innerHTML = `<div class="chip-grid">${STICKERS.map(s => `<button class="action-card" data-stk="${s}"><span style="font-size:24px">${s}</span></button>`).join('')}</div>`;
+      sheetBody.querySelectorAll('[data-stk]').forEach(b => {
+        b.onclick = () => {
+          pushHistory();
+          const c = makeClip({ track: 'text', type: 'sticker', name: '贴纸 ' + b.dataset.stk, text: b.dataset.stk, start: state.currentTime, duration: 3.5, animation: 'pop' });
+          state.clips.push(c);
+          state.selectedId = c.id;
+          renderTimeline();
+          renderFrame(state.currentTime);
+        };
+      });
+    } else if (tab === 'fx') {
+      sheetTitle.textContent = '实时视觉特效';
+      sheetBody.innerHTML = `<div class="chip-grid">${EFFECTS.map(f => `<button class="action-card" data-fx="${f.id}"><span>✨</span><span>${f.name}</span></button>`).join('')}</div>`;
+      sheetBody.querySelectorAll('[data-fx]').forEach(b => {
+        b.onclick = () => {
+          pushHistory();
+          const fObj = EFFECTS.find(x => x.id === b.dataset.fx);
+          const c = makeClip({ track: 'fx', type: 'fx', fxType: fObj.id, name: fObj.name, start: state.currentTime, duration: 4.0 });
+          state.clips.push(c);
+          state.selectedId = c.id;
+          renderTimeline();
+          renderFrame(state.currentTime);
+          showToast(`已添加特效：${fObj.name}`);
+        };
+      });
+    } else if (tab === 'filter') {
+      sheetTitle.textContent = '电影级 LUT 滤镜';
+      sheetBody.innerHTML = `<div class="chip-grid">${FILTERS.map(f => `<button class="action-card ${clip && clip.filter===f.id ? 'active' : ''}" data-flt="${f.id}"><span>🎞</span><span>${f.name}</span></button>`).join('')}</div>`;
+      sheetBody.querySelectorAll('[data-flt]').forEach(b => {
+        b.onclick = () => {
+          if (!clip) return showToast('请先选中一个视频或图片片段');
+          pushHistory();
+          clip.filter = b.dataset.flt;
+          renderFrame(state.currentTime);
+          openSheet('filter');
+        };
+      });
+    } else if (tab === 'chroma') {
+      sheetTitle.textContent = '绿幕抠像与蒙版';
+      if (!clip) {
+        sheetBody.innerHTML = '<div style="font-size:12px;color:var(--text-secondary)">请先在时间轴选择一个视频或画中画片段</div>';
+        return;
+      }
+      sheetBody.innerHTML = `
+        <div class="slider-row">
+          <span class="slider-label">绿幕抠像</span>
+          <label style="display:flex;align-items:center;gap:8px;font-size:12px;">
+            <input type="checkbox" id="ckEnable" ${clip.chromaKey ? 'checked' : ''} /> 启用实时色度抠像
+          </label>
+        </div>
+        <div class="slider-row">
+          <span class="slider-label">抠像容差</span>
+          <input type="range" id="ckTol" min="10" max="100" value="${clip.chromaTolerance}" />
+          <span class="slider-val" id="ckTolVal">${clip.chromaTolerance}</span>
+        </div>
+        <div class="chip-grid">
+          ${[['none','无蒙版'],['circle','圆形蒙版'],['rect','圆角矩形'],['split','线性分割']].map(([m, n]) => `
+            <button class="action-card ${clip.mask===m?'active':''}" data-mask="${m}"><span>${n}</span></button>`).join('')}
+        </div>
+      `;
+      document.getElementById('ckEnable').onchange = (e) => { clip.chromaKey = e.target.checked; renderFrame(state.currentTime); };
+      document.getElementById('ckTol').oninput = (e) => {
+        clip.chromaTolerance = Number(e.target.value);
+        document.getElementById('ckTolVal').textContent = clip.chromaTolerance;
+        renderFrame(state.currentTime);
+      };
+      sheetBody.querySelectorAll('[data-mask]').forEach(b => {
+        b.onclick = () => { clip.mask = b.dataset.mask; renderFrame(state.currentTime); openSheet('chroma'); };
+      });
+    } else if (tab === 'adjust') {
+      sheetTitle.textContent = '精细调色与变换 (支持关键帧 ◆)';
+      if (!clip) {
+        sheetBody.innerHTML = '<div style="font-size:12px;color:var(--text-secondary)">请先选中一个片段</div>';
+        return;
+      }
+      const sliders = [
+        ['scale', '缩放', 0.2, 3, 0.05, v => Math.round(v*100)+'%'],
+        ['rotation', '旋转', -180, 180, 1, v => v+'°'],
+        ['opacity', '不透明度', 0, 1, 0.05, v => Math.round(v*100)+'%'],
+        ['brightness', '亮度', 40, 180, 2, v => v+'%'],
+        ['contrast', '对比度', 40, 180, 2, v => v+'%'],
+        ['saturate', '饱和度', 0, 220, 4, v => v+'%'],
+        ['blur', '高斯模糊', 0, 20, 0.5, v => v+'px']
+      ];
+      sheetBody.innerHTML = sliders.map(([k, lbl, min, max, step, fmt]) => `
+        <div class="slider-row">
+          <span class="slider-label">${lbl}</span>
+          <input type="range" data-prop="${k}" min="${min}" max="${max}" step="${step}" value="${clip[k]}" />
+          <span class="slider-val" id="val_${k}">${fmt(clip[k])}</span>
+        </div>
+      `).join('');
+      sheetBody.querySelectorAll('input[data-prop]').forEach(inp => {
+        const k = inp.dataset.prop;
+        const fmt = sliders.find(s => s[0] === k)[5];
+        inp.oninput = () => {
+          clip[k] = Number(inp.value);
+          document.getElementById('val_' + k).textContent = fmt(clip[k]);
+          renderFrame(state.currentTime);
+        };
+      });
+    }
+  }
+
+  function closeSheet() {
+    sheetPanel.classList.remove('open');
+    state.activeTab = null;
+    document.querySelectorAll('.dock-item').forEach(b => b.classList.remove('active'));
+  }
+
+  // ===== Microphone Recording =====
+  async function toggleMicRecording() {
+    if (state.recording && state.mediaRecorder) {
+      state.mediaRecorder.stop();
+      state.recording = false;
+      openSheet('audio');
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const chunks = [];
+      const mr = new MediaRecorder(stream);
+      state.mediaRecorder = mr;
+      state.recording = true;
+      const startT = state.currentTime;
+      const recStart = performance.now();
+      mr.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+      mr.onstop = () => {
+        stream.getTracks().forEach(t => t.stop());
+        const blob = new Blob(chunks, { type: 'audio/webm' });
+        const url = URL.createObjectURL(blob);
+        const audio = new Audio(url);
+        const dur = Math.max(1, (performance.now() - recStart) / 1000);
+        pushHistory();
+        const clip = makeClip({ track: 'audio', type: 'audio', name: '麦克风录音', start: startT, duration: Number(dur.toFixed(2)) });
+        state.mediaElements.set(clip.id, audio);
+        state.clips.push(clip);
+        state.selectedId = clip.id;
+        renderTimeline();
+        showToast('录音已添加到音频轨');
+      };
+      mr.start();
+      openSheet('audio');
+      showToast('正在录音...');
+    } catch (err) {
+      showToast('无法访问麦克风，请检查权限');
+    }
+  }
+
+  // ===== Real Video Export (Bridged to Android MediaStore or Browser Download) =====
+  async function exportVideo() {
+    const startBtn = document.getElementById('startExportBtn');
+    const statusEl = document.getElementById('exportStatus');
+    const barEl = document.getElementById('exportProgress');
+    const fps = Number(document.getElementById('exportFps').value);
+
+    if (state.playing) togglePlay();
+    startBtn.disabled = true;
+    statusEl.textContent = '正在实时渲染合成影片...';
+
+    const stream = canvas.captureStream(fps);
+    const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm';
+    const recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 6000000 });
+    const chunks = [];
+    recorder.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+
+    const total = getTotalDuration();
+    recorder.onstop = () => {
+      const blob = new Blob(chunks, { type: 'video/webm' });
+      const fileName = `LuminaCut_${Date.now()}.webm`;
+      if (window.AndroidBridge && window.AndroidBridge.saveBase64File) {
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          window.AndroidBridge.saveBase64File(reader.result, fileName, 'video/webm');
+          statusEl.textContent = '导出成功！已保存至手机 Downloads/LuminaCut';
+          startBtn.disabled = false;
+        };
+        reader.readAsDataURL(blob);
+      } else {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = fileName;
+        a.click();
+        statusEl.textContent = '导出成功！视频文件已开始下载';
+        startBtn.disabled = false;
+      }
+    };
+
+    recorder.start();
+    const startWall = performance.now();
+    function stepExport() {
+      const elapsed = (performance.now() - startWall) / 1000;
+      const t = Math.min(total, elapsed);
+      renderFrame(t);
+      barEl.style.width = Math.round((t / total) * 100) + '%';
+      if (t < total) {
+        requestAnimationFrame(stepExport);
+      } else {
+        recorder.stop();
+      }
+    }
+    requestAnimationFrame(stepExport);
+  }
+
+  // ===== Project Save =====
+  function saveProject() {
+    const json = JSON.stringify({ version: '1.0', ratioIdx: state.ratioIdx, clips: state.clips }, null, 2);
+    const fileName = `LuminaCut_Project_${Date.now()}.jyproj`;
+    if (window.AndroidBridge && window.AndroidBridge.saveBase64File) {
+      const b64 = btoa(unescape(encodeURIComponent(json)));
+      window.AndroidBridge.saveBase64File('data:application/json;base64,' + b64, fileName, 'application/json');
+    } else {
+      const blob = new Blob([json], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = fileName;
+      a.click();
+    }
+    showToast('工程文件已保存');
+  }
+
+  // ===== Event Bindings =====
+  document.querySelectorAll('.dock-item').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (state.activeTab === btn.dataset.tab) closeSheet();
+      else openSheet(btn.dataset.tab);
+    });
+  });
+  document.getElementById('sheetCloseBtn').onclick = closeSheet;
+  document.getElementById('playBtn').onclick = togglePlay;
+  document.getElementById('stepBackBtn').onclick = () => { state.currentTime = Math.max(0, state.currentTime - 0.1); renderFrame(state.currentTime); updatePlayheadUI(); };
+  document.getElementById('stepFwdBtn').onclick = () => { state.currentTime = Math.min(getTotalDuration(), state.currentTime + 0.1); renderFrame(state.currentTime); updatePlayheadUI(); };
+  document.getElementById('kfToggleBtn').onclick = toggleKeyframeAtPlayhead;
+  document.getElementById('quickImportBtn').onclick = () => document.getElementById('mediaInput').click();
+  document.getElementById('quickSplitBtn').onclick = splitSelectedClip;
+  document.getElementById('quickDeleteBtn').onclick = deleteSelectedClip;
+  document.getElementById('saveProjBtn').onclick = saveProject;
+
+  document.getElementById('ratioBtn').onclick = () => {
+    state.ratioIdx = (state.ratioIdx + 1) % RATIOS.length;
+    const r = RATIOS[state.ratioIdx];
+    canvas.width = r.w;
+    canvas.height = r.h;
+    document.getElementById('ratioBtn').textContent = r.label;
+    renderFrame(state.currentTime);
+    showToast(`画幅已切换为 ${r.label}`);
+  };
+
+  document.getElementById('zoomSlider').oninput = (e) => {
+    state.pxPerSec = Number(e.target.value);
+    renderTimeline();
+  };
+
+  document.getElementById('undoBtn').onclick = () => {
+    if (!state.history.length) return showToast('没有可撤销的操作');
+    state.future.push(JSON.stringify(state.clips));
+    state.clips = JSON.parse(state.history.pop());
+    renderTimeline();
+    renderFrame(state.currentTime);
+  };
+
+  document.getElementById('redoBtn').onclick = () => {
+    if (!state.future.length) return showToast('没有可重做的操作');
+    state.history.push(JSON.stringify(state.clips));
+    state.clips = JSON.parse(state.future.pop());
+    renderTimeline();
+    renderFrame(state.currentTime);
+  };
+
+  const exportModal = document.getElementById('exportModal');
+  document.getElementById('openExportBtn').onclick = () => exportModal.classList.add('open');
+  document.getElementById('closeExportBtn').onclick = () => exportModal.classList.remove('open');
+  document.getElementById('startExportBtn').onclick = exportVideo;
+
+  // Init
+  seedDemoProject();
+  renderTimeline();
+  renderFrame(0);
+})();
+</script>
+</body>
+</html>
